@@ -1,6 +1,6 @@
 # Vela Companion
 
-Use your AI coding agent (**Antigravity (`agy`)**, **Claude Code**, **Codex**, **OpenCode**, or **Cursor**) to scan your public and private GitHub repositories locally and push reviewable career updates into **[Vela](https://cv.caiostoduto.com/)**'s Super Context via OAuth 2.1 MCP.
+Use your AI coding agent (**Antigravity**, **Claude Code**, **Codex**, **OpenCode**, or **Cursor**) to scan your public and private GitHub repositories locally and push reviewable career updates into **[Vela](https://cv.caiostoduto.com/)**'s Super Context via OAuth 2.1 MCP.
 
 Your private source code never leaves your machine—only the career facts, projects, and skills you approve in Vela's review queue are saved.
 
@@ -16,15 +16,9 @@ Your private source code never leaves your machine—only the career facts, proj
 
 Add `https://cv.caiostoduto.com/mcp` to whichever client you use:
 
-**Antigravity (`agy`)** — `~/.gemini/config/mcp_config.json`
-```json
-{
-  "mcpServers": {
-    "vela": {
-      "url": "https://cv.caiostoduto.com/mcp"
-    }
-  }
-}
+**Antigravity**
+```bash
+agy mcp add vela https://cv.caiostoduto.com/mcp
 ```
 
 **Claude Code**
@@ -37,16 +31,9 @@ claude mcp add --transport http vela https://cv.caiostoduto.com/mcp
 codex mcp add vela --url https://cv.caiostoduto.com/mcp
 ```
 
-**OpenCode** — `opencode.json`
-```json
-{
-  "mcp": {
-    "vela": {
-      "type": "remote",
-      "url": "https://cv.caiostoduto.com/mcp"
-    }
-  }
-}
+**OpenCode**
+```bash
+opencode mcp add vela --global --url https://cv.caiostoduto.com/mcp
 ```
 
 **Cursor** — `~/.cursor/mcp.json`
