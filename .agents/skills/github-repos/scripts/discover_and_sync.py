@@ -386,6 +386,76 @@ def fetch_user_commits(
     return commits, first_date, latest_date
 
 
+def fetch_contributors_summary(full_name: str, user: str) -> dict[str, Any]:
+    """Fetch human contributor count, user's total commit share, and top collaborators."""
+    res = run_cmd(
+        ["gh", "api", f"/repos/{full_name}/contributors?per_page=30"],
+        timeout=45,
+    )
+    if res.returncode != 0 or not res.stdout.strip():
+        return {
+            "count": 0,
+            "is_multi_contributor": False,
+            "user_commits_total": None,
+            "total_commits": None,
+            "user_share_pct": None,
+            "collaborators": [],
+        }
+    try:
+        items = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return {
+            "count": 0,
+            "is_multi_contributor": False,
+            "user_commits_total": None,
+            "total_commits": None,
+            "user_share_pct": None,
+            "collaborators": [],
+        }
+    if not isinstance(items, list):
+        return {
+            "count": 0,
+            "is_multi_contributor": False,
+            "user_commits_total": None,
+            "total_commits": None,
+            "user_share_pct": None,
+            "collaborators": [],
+        }
+
+    # Filter out bots (e.g. dependabot[bot], github-actions[bot]) so solo repos stay solo
+    humans: list[dict[str, Any]] = []
+    for item in items:
+        login = str(item.get("login") or "")
+        user_type = str(item.get("type") or "")
+        if not login or user_type.lower() == "bot" or login.lower().endswith("[bot]"):
+            continue
+        humans.append(
+            {
+                "login": login,
+                "commits": int(item.get("contributions") or 0),
+            }
+        )
+
+    total_commits = sum(h["commits"] for h in humans)
+    user_entry = next((h for h in humans if h["login"].lower() == user.lower()), None)
+    user_commits = user_entry["commits"] if user_entry else 0
+    share_pct = (
+        round((user_commits / total_commits) * 100) if total_commits > 0 else None
+    )
+    collaborators = [
+        h for h in humans if h["login"].lower() != user.lower()
+    ][:5]
+
+    return {
+        "count": len(humans),
+        "is_multi_contributor": len(humans) > 1,
+        "user_commits_total": user_commits,
+        "total_commits": total_commits,
+        "user_share_pct": share_pct,
+        "collaborators": collaborators,
+    }
+
+
 def fetch_user_prs(full_name: str, user: str, limit: int = 20) -> list[dict[str, Any]]:
     res = run_cmd(
         [
@@ -458,6 +528,7 @@ def sync_single_repo(
             if repo["relationship"] in ("org", "contributed")
             else []
         )
+        repo["contributors"] = fetch_contributors_summary(full_name, user)
         repo["contributions"] = {
             "recent_commits_count": len(commits),
             "first_commit_date": first_commit_date,
@@ -467,6 +538,14 @@ def sync_single_repo(
             "prs": prs,
         }
     else:
+        repo["contributors"] = {
+            "count": 0,
+            "is_multi_contributor": False,
+            "user_commits_total": None,
+            "total_commits": None,
+            "user_share_pct": None,
+            "collaborators": [],
+        }
         repo["contributions"] = {
             "recent_commits_count": None,
             "first_commit_date": "",
@@ -663,6 +742,11 @@ def main() -> int:
         "owned": sum(1 for r in kept if r["relationship"] == "owned"),
         "org": sum(1 for r in kept if r["relationship"] == "org"),
         "contributed": sum(1 for r in kept if r["relationship"] == "contributed"),
+        "multi_contributor": sum(
+            1
+            for r in kept
+            if (r.get("contributors") or {}).get("is_multi_contributor")
+        ),
         "cloned": sum(1 for r in kept if r["clone_status"] == "cloned"),
         "updated": sum(1 for r in kept if r["clone_status"] == "updated"),
         "unchanged": sum(1 for r in kept if r["clone_status"] == "unchanged"),

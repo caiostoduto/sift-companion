@@ -182,6 +182,11 @@ def render_summary_markdown(user: str, entries: list[dict[str, Any]]) -> str:
     changed_entries = [
         e for e in included_entries if e.get("clone_status") in ("cloned", "updated")
     ]
+    multi_entries = [
+        e
+        for e in included_entries
+        if (e.get("contributors") or {}).get("is_multi_contributor")
+    ]
 
     lines: list[str] = [
         f"# GitHub Repository Digest (@{user})",
@@ -189,6 +194,7 @@ def render_summary_markdown(user: str, entries: list[dict[str, Any]]) -> str:
         f"Generated: {dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
         "",
         f"- **Selected repositories**: {len(included_entries)} (`public`: {len(public_entries)}, `private`: {len(private_entries)})",
+        f"- **Multi-contributor (team) repositories**: {len(multi_entries)}",
         f"- **New / updated since last sync**: {len(changed_entries)}",
         f"- **Excluded repositories**: {len(excluded_entries)}",
         f"- **Cloned locally**: {sum(1 for e in included_entries if e.get('cloned_locally'))}",
@@ -229,6 +235,9 @@ def render_summary_markdown(user: str, entries: list[dict[str, Any]]) -> str:
 
         for item in group:
             tags = [item["relationship"]]
+            contributors = item.get("contributors") or {}
+            if contributors.get("is_multi_contributor"):
+                tags.append(f"team:{contributors.get('count')} contributors")
             if is_private and item.get("disclosure"):
                 tags.append(f"disclosure:{item['disclosure']}")
             if item.get("is_fork"):
@@ -286,6 +295,24 @@ def render_summary_markdown(user: str, entries: list[dict[str, Any]]) -> str:
                 lines.append(f"- **Engineering signals**: {', '.join(signals)}")
 
             contrib = item.get("contributions") or {}
+            contributors = item.get("contributors") or {}
+            if contributors.get("is_multi_contributor"):
+                share = contributors.get("user_share_pct")
+                u_tot = contributors.get("user_commits_total")
+                all_tot = contributors.get("total_commits")
+                collab_names = ", ".join(
+                    c["login"] for c in (contributors.get("collaborators") or [])
+                )
+                share_str = (
+                    f"your share: {share}% ({u_tot}/{all_tot} commits)"
+                    if share is not None
+                    else ""
+                )
+                collab_str = f"; collaborators: {collab_names}" if collab_names else ""
+                lines.append(
+                    f"- **Collaboration**: {contributors.get('count')} contributors"
+                    + (f" ({share_str}{collab_str})" if share_str or collab_str else "")
+                )
             c_cnt = contrib.get("recent_commits_count")
             p_cnt = contrib.get("prs_count")
             if c_cnt is not None or p_cnt is not None:

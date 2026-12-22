@@ -394,6 +394,11 @@ class RepoSelectorApp(App[bool]):
 
         if repo.get("is_archived"):
             name_cell = Text.assemble(name_cell, (" [archived]", "#d29922"))
+        contributors = repo.get("contributors") or {}
+        if contributors.get("is_multi_contributor"):
+            name_cell = Text.assemble(
+                name_cell, (f" [team:{contributors.get('count')}]", "#79c0ff")
+            )
 
         return (
             use_cell,
@@ -411,6 +416,8 @@ class RepoSelectorApp(App[bool]):
             return True
         fn = repo["full_name"]
         st = self.state[fn]
+        contributors = repo.get("contributors") or {}
+        team_keyword = "team multi collaborative" if contributors.get("is_multi_contributor") else "solo"
         haystack = " ".join(
             [
                 fn,
@@ -418,6 +425,7 @@ class RepoSelectorApp(App[bool]):
                 repo.get("primary_language", ""),
                 repo.get("description", ""),
                 st.get("disclosure", ""),
+                team_keyword,
             ]
         ).lower()
         return all(tok in haystack for tok in q.split())
@@ -514,14 +522,24 @@ class RepoSelectorApp(App[bool]):
         latest_d = contrib.get("latest_commit_date") or (repo.get("pushed_at") or "")[:10]
         date_span = f"{first_d} → {latest_d}" if first_d and latest_d else (latest_d or "")
         archived_tag = "  ·  ARCHIVED" if repo.get("is_archived") else ""
+        contributors = repo.get("contributors") or {}
+        team_tag = ""
+        if contributors.get("is_multi_contributor"):
+            share = contributors.get("user_share_pct")
+            team_tag = (
+                f"  ·  {contributors.get('count')} contributors ({share}% yours)"
+                if share is not None
+                else f"  ·  {contributors.get('count')} contributors"
+            )
         detail.update(
             Text.assemble(
                 (fn, "bold #e6edf3"),
                 (archived_tag, "bold #d29922"),
+                (team_tag, "#79c0ff"),
                 ("  ·  ", "#484f58"),
                 (date_span, "#8b949e"),
                 ("  ·  ", "#484f58"),
-                (desc[:100], "#8b949e"),
+                (desc[:90], "#8b949e"),
             )
         )
 
