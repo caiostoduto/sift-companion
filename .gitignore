@@ -1,0 +1,17 @@
+# Personal & generated career data (never commit by default)
+# If you keep this repo private and want to version-control your generated
+# context, remove the `context/*` rule below.
+workspace/
+context/*
+!context/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# OS & editors
+.DS_Store
+.env
+.env.*
