@@ -595,8 +595,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--jobs",
         type=int,
-        default=4,
-        help="Parallel worker threads for metadata and cloning (default: 4)",
+        default=8,
+        help="Parallel worker threads for metadata and cloning (default: 8)",
     )
     return parser.parse_args()
 

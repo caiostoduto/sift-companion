@@ -78,7 +78,7 @@ Open the directory in your AI client. It will pick up `AGENTS.md` and the skills
 ```text
 Read AGENTS.md. Check what I already have in Vela via MCP, then run `just github-all` to discover, clone, and index my GitHub repositories.
 
-Before analyzing everything, summarize my repos grouped by public, private, and likely noise (forks/classroom/dotfiles), and ask me which ones to exclude and which private repos are public products (with URLs) or personal projects. Apply my answers for me.
+Before analyzing everything, summarize my repos grouped by public, private, and likely noise (forks/classroom/dotfiles), and ask me which ones to exclude and which private repos should be `named` (with an optional public URL) vs `anonymized`. Apply my answers for me.
 
 After I confirm, inspect the selected repos, ask me quick questions about missing impact metrics, roles, or education, and propose the resulting projects, skills, and updates into my Vela Super Context.
 ```
