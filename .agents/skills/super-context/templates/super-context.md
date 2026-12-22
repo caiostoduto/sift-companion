@@ -1,5 +1,5 @@
 ---
-schema: vela-super-context/v1
+schema: sift-super-context/v1
 updated_at: YYYY-MM-DD
 sources:
   - github

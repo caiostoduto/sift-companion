@@ -153,7 +153,7 @@ class PublicUrlModal(ModalScreen[str | None]):
         with Vertical(id="url-dialog"):
             yield Label(f"Public Product URL — {self.repo_name}", id="url-title")
             yield Static(
-                "Stored in Vela's extra.url (keeps private repo URL & source local). Leave blank to omit.",
+                "Stored in Sift's extra.url (keeps private repo URL & source local). Leave blank to omit.",
                 id="url-hint",
             )
             yield Input(
@@ -188,7 +188,7 @@ class PublicUrlModal(ModalScreen[str | None]):
 class RepoSelectorApp(App[bool]):
     """Full-screen TUI for selecting repositories and private disclosure modes."""
 
-    TITLE = "Vela Companion · Repo Selector"
+    TITLE = "Sift Companion · Repo Selector"
     ENABLE_COMMAND_PALETTE = False
 
     CSS = """

@@ -2,7 +2,7 @@
 """Validate context/super-context.md for completeness and privacy safety.
 
 Checks:
-  1. File exists and has required Vela Super Context sections.
+  1. File exists and has required Sift Super Context sections.
   2. No obvious unreplaced template placeholders remain.
   3. No obvious secret/credential patterns (API keys, private keys, tokens).
   4. No private GitHub repository URLs from workspace/repos/manifest.json leaked

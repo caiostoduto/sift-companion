@@ -10,7 +10,7 @@
 
 Supports: .pdf, .docx, .yaml, .yml, .md, .txt
 Outputs extracted files to `workspace/index/imports/` plus `imports-summary.md`
-so AI agents can read and reconcile career facts into Vela Super Context.
+so AI agents can read and reconcile career facts into Sift Super Context.
 
 Usage:
     just import-extract path/to/resume.pdf path/to/transcript.pdf

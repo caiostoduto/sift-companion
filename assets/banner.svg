@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" fill="none" role="img" aria-label="Sift Companion Banner">
+  <defs>
+    <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#FAFAFA" fill-opacity="0.08"/>
+    </pattern>
+    <radialGradient id="brand-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(260 140) rotate(12) scale(480 240)">
+      <stop offset="0%" stop-color="#6B9EFF" stop-opacity="0.16"/>
+      <stop offset="65%" stop-color="#6B9EFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#6B9EFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emerald-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(980 180) rotate(-15) scale(320 200)">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge-flow" x1="740" y1="160" x2="1080" y2="160" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6B9EFF" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect x="1" y="1" width="1198" height="318" rx="18" fill="#0D0D10" stroke="#24242B" stroke-width="2"/>
+  <rect x="2" y="2" width="1196" height="316" rx="17" fill="url(#dot-grid)"/>
+  <rect x="2" y="2" width="1196" height="316" rx="17" fill="url(#brand-glow)"/>
+  <rect x="2" y="2" width="1196" height="316" rx="17" fill="url(#emerald-glow)"/>
+
+  <!-- Inner Architectural Rail -->
+  <rect x="28" y="28" width="1144" height="264" rx="12" stroke="#222229" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- Corner Drafting Crosshairs -->
+  <g stroke="#52525E" stroke-width="1.25" stroke-linecap="round">
+    <path d="M28 21V35M21 28H35"/>
+    <path d="M1172 21V35M1165 28H1179"/>
+    <path d="M28 285V299M21 292H35"/>
+    <path d="M1172 285V299M1165 292H1179"/>
+  </g>
+
+  <!-- Left Column: Brand Lockup & Tagline -->
+  <g transform="translate(68 68)">
+    <!-- Eyebrow Pill -->
+    <rect x="0" y="0" width="248" height="26" rx="13" fill="#15151A" stroke="#282832"/>
+    <circle cx="14" cy="13" r="3.5" fill="#6B9EFF"/>
+    <text x="26" y="17" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="0.06em">OAUTH 2.1 · MCP COMPANION</text>
+
+    <!-- Sift Mark Tile + Wordmark -->
+    <g transform="translate(0 44)">
+      <rect x="0" y="0" width="60" height="60" rx="14" fill="#FAFAFA"/>
+      <g transform="translate(10 10) scale(1.6667)">
+        <path d="M12 12V4.5M12 12L18.5 15.75M12 12L5.5 15.75" stroke="#0D0D10" stroke-width="1.65" stroke-linecap="round"/>
+        <path d="M12 12L18.5 8.25M12 12L5.5 8.25M12 12V19.5" stroke="#0D0D10" stroke-width="1.25" stroke-linecap="round" opacity="0.32"/>
+        <circle cx="12" cy="12" r="2.2" fill="#0D0D10"/>
+        <circle cx="12" cy="4.5" r="1.75" fill="#0D0D10"/>
+        <circle cx="18.5" cy="15.75" r="1.75" fill="#0D0D10"/>
+        <circle cx="5.5" cy="15.75" r="1.75" fill="#0D0D10"/>
+        <circle cx="18.5" cy="8.25" r="1.35" fill="#0D0D10" opacity="0.35"/>
+        <circle cx="5.5" cy="8.25" r="1.35" fill="#0D0D10" opacity="0.35"/>
+        <circle cx="12" cy="19.5" r="1.35" fill="#0D0D10" opacity="0.35"/>
+      </g>
+      <text x="78" y="45" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="44" font-weight="600" letter-spacing="-0.035em">Sift</text>
+      <text x="166" y="45" fill="#8E8E9A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="44" font-weight="400" letter-spacing="-0.03em">Companion</text>
+    </g>
+
+    <!-- Subtitle -->
+    <text x="0" y="136" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="16" font-weight="400">
+      Scan local GitHub repos, resumes &amp; LinkedIn with your AI agent.
+    </text>
+    <text x="0" y="160" fill="#71717A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">
+      Push reviewable, proposals-only updates to Sift Super Context · Private code stays local.
+    </text>
+  </g>
+
+  <!-- Right Column: Architectural Flow Diagram -->
+  <g transform="translate(700 66)">
+    <!-- Source Nodes -->
+    <rect x="0" y="6" width="166" height="44" rx="10" fill="#141419" stroke="#282832"/>
+    <circle cx="18" cy="28" r="3.5" fill="#6B9EFF"/>
+    <text x="32" y="25" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12.5" font-weight="500">GitHub Repos</text>
+    <text x="32" y="40" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">public + private</text>
+
+    <rect x="0" y="72" width="166" height="44" rx="10" fill="#141419" stroke="#282832"/>
+    <circle cx="18" cy="94" r="3.5" fill="#6B9EFF"/>
+    <text x="32" y="91" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12.5" font-weight="500">Resumes &amp; PDFs</text>
+    <text x="32" y="106" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">pdf · docx · yaml</text>
+
+    <rect x="0" y="138" width="166" height="44" rx="10" fill="#141419" stroke="#282832"/>
+    <circle cx="18" cy="160" r="3.5" fill="#6B9EFF"/>
+    <text x="32" y="157" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12.5" font-weight="500">LinkedIn Sync</text>
+    <text x="32" y="172" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">inbound ↔ outbound</text>
+
+    <!-- Connecting Dashed Edges -->
+    <path d="M166 28 C210 28 210 94 252 94" stroke="url(#edge-flow)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="M166 94 L252 94" stroke="url(#edge-flow)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="M166 160 C210 160 210 94 252 94" stroke="url(#edge-flow)" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+    <!-- Target Sift Vault Node -->
+    <rect x="252" y="38" width="184" height="112" rx="14" fill="#141419" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="270" y="54" width="96" height="20" rx="10" fill="#0F2920" stroke="#34D399" stroke-opacity="0.35"/>
+    <text x="280" y="67.5" fill="#34D399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="500">PROPOSALS ONLY</text>
+
+    <text x="270" y="96" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="15" font-weight="600">Sift Super Context</text>
+    <text x="270" y="116" fill="#8E8E9A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">cv.caiostoduto.com/mcp</text>
+    <text x="270" y="135" fill="#71717A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="11">Side-by-side review queue</text>
+  </g>
+</svg>

@@ -279,7 +279,7 @@ def check_url_alive(url: str, timeout: float = 5.0) -> dict[str, Any]:
     if not normalized:
         return {"checked": False, "alive": False, "status_code": None, "final_url": "", "error": ""}
 
-    headers = {"User-Agent": "vela-companion/1.0"}
+    headers = {"User-Agent": "sift-companion/1.0"}
     for method in ("HEAD", "GET"):
         req = urllib.request.Request(normalized, method=method, headers=headers)
         try:

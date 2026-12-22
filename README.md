@@ -1,8 +1,21 @@
-# Vela Companion
+<div align="center">
+  <a href="https://cv.caiostoduto.com/">
+    <img src="assets/banner.svg" alt="Sift Companion — Local GitHub, Resume & LinkedIn sync for Sift via OAuth 2.1 MCP" width="100%" />
+  </a>
 
-Use your AI coding agent (**Antigravity**, **Claude Code**, **Codex**, **OpenCode**, or **Cursor**) to scan your public and private GitHub repositories locally and push reviewable career updates into **[Vela](https://cv.caiostoduto.com/)**'s Super Context via OAuth 2.1 MCP.
+  <p>
+    <strong>Local career-context companion for <a href="https://cv.caiostoduto.com/">Sift</a>.</strong><br/>
+    Use your AI coding agent (<strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>OpenCode</strong>, or <strong>Cursor</strong>) to scan your public &amp; private GitHub repos, local resumes, and LinkedIn profile—and push reviewable updates into Sift's Super Context via OAuth 2.1 MCP.
+  </p>
 
-Your private source code never leaves your machine—only the career facts, projects, and skills you approve in Vela's review queue are saved.
+  <p>
+    <a href="https://cv.caiostoduto.com/"><img src="https://img.shields.io/badge/Sift-cv.caiostoduto.com-6B9EFF?style=flat-square&labelColor=111114" alt="Sift App" /></a>
+    <img src="https://img.shields.io/badge/MCP-OAuth_2.1_+_PKCE-34D399?style=flat-square&labelColor=111114" alt="OAuth 2.1 MCP" />
+    <img src="https://img.shields.io/badge/Safety-Proposals_Only-A1A1AA?style=flat-square&labelColor=111114" alt="Proposals Only" />
+  </p>
+</div>
+
+Your private source code never leaves your machine—only the career facts, projects, and skills you approve in Sift's review queue are saved.
 
 ## Requirements
 
@@ -13,42 +26,42 @@ Your private source code never leaves your machine—only the career facts, proj
 - [`playwright-cli`](https://playwright.dev/) *(optional — enables LinkedIn Inbound & Outbound browser sync)*
 - [`just`](https://github.com/casey/just) *(optional)*
 
-## 1. Connect Vela MCP to your AI client
+## 1. Connect Sift MCP to your AI client
 
 Add `https://cv.caiostoduto.com/mcp` to whichever client you use:
 
 **Antigravity**
 ```bash
-agy mcp add vela https://cv.caiostoduto.com/mcp
+agy mcp add sift https://cv.caiostoduto.com/mcp
 ```
 
 **Claude Code**
 ```bash
-claude mcp add --transport http vela https://cv.caiostoduto.com/mcp
+claude mcp add --transport http sift https://cv.caiostoduto.com/mcp
 ```
 
 **Codex**
 ```bash
-codex mcp add vela --url https://cv.caiostoduto.com/mcp
+codex mcp add sift --url https://cv.caiostoduto.com/mcp
 ```
 
 **OpenCode**
 ```bash
-opencode mcp add vela --global --url https://cv.caiostoduto.com/mcp
+opencode mcp add sift --global --url https://cv.caiostoduto.com/mcp
 ```
 
 **Cursor** — `~/.cursor/mcp.json`
 ```json
 {
   "mcpServers": {
-    "vela": {
+    "sift": {
       "url": "https://cv.caiostoduto.com/mcp"
     }
   }
 }
 ```
 
-The first time your agent connects, your browser will open so you can sign in to Vela and choose which permissions to grant (`context:read`, `context:propose`, `resumes:read`). Agents can only create **proposals**—they cannot overwrite or delete active entries, and you can revoke access anytime in **Settings → Connections**.
+The first time your agent connects, your browser will open so you can sign in to Sift and choose which permissions to grant (`context:read`, `context:propose`, `resumes:read`). Agents can only create **proposals**—they cannot overwrite or delete active entries, and you can revoke access anytime in **Settings → Connections**.
 
 ## 2. Clone this repo and open it in your agent
 
@@ -63,20 +76,20 @@ Open the directory in your AI client. It will pick up `AGENTS.md` and the skills
 
 ### Full setup (all-in-one guided flow)
 
-This walks through everything in the right order—gathering all your inbound sources first (resumes, LinkedIn, GitHub), resolving any conflicts, proposing updates into Vela, and optionally syncing your approved Vela vault back out to LinkedIn:
+This walks through everything in the right order—gathering all your inbound sources first (resumes, LinkedIn, GitHub), resolving any conflicts, proposing updates into Sift, and optionally syncing your approved Sift vault back out to LinkedIn:
 
 ```text
-Read AGENTS.md and guide me through the full Vela Companion setup step by step, pausing for my confirmation between stages:
+Read AGENTS.md and guide me through the full Sift Companion setup step by step, pausing for my confirmation between stages:
 
-1. Check what I already have in Vela via MCP (`list_context_entries`).
+1. Check what I already have in Sift via MCP (`list_context_entries`).
 2. Ask which inbound sources I want to include right now:
    - Local resumes or academic transcripts (PDF/DOCX/YAML) via `resume-import` (`just import-extract`)
    - My LinkedIn profile via `linkedin` Inbound (`just linkedin-export`, or `just linkedin-login` first if needed)
    - My GitHub repositories via `github-repos` (`just github-all`)
 3. For GitHub, summarize my repos grouped by public, private, and likely noise (forks/classroom/dotfiles), and ask me which to exclude and which private repos should be `named` (with optional public URL) vs `anonymized`. Apply my answers for me.
 4. Analyze all selected sources together. Flag any conflicting dates, titles, or facts across sources (ask me which value is correct — never silently overwrite), and ask quick questions about missing impact metrics, roles, or education.
-5. Propose all deduplicated new entries and side-by-side updates into my Vela Super Context via MCP, then pause so I can review and approve them in Vela.
-6. After I approve them in Vela, ask if I want to run LinkedIn Outbound (`context/linkedin-draft.md` + `just linkedin-check` + Before/After diff + section-by-section browser apply).
+5. Propose all deduplicated new entries and side-by-side updates into my Sift Super Context via MCP, then pause so I can review and approve them in Sift.
+6. After I approve them in Sift, ask if I want to run LinkedIn Outbound (`context/linkedin-draft.md` + `just linkedin-check` + Before/After diff + section-by-section browser apply).
 ```
 
 ---
@@ -85,12 +98,12 @@ Read AGENTS.md and guide me through the full Vela Companion setup step by step, 
 
 **Sync new GitHub work later**
 ```text
-Read my current Vela Super Context via MCP, re-run `just github-all`, and inspect only the repositories that are new or recently updated. Propose new entries or updates for anything missing without duplicating existing entries.
+Read my current Sift Super Context via MCP, re-run `just github-all`, and inspect only the repositories that are new or recently updated. Propose new entries or updates for anything missing without duplicating existing entries.
 ```
 
-**Update LinkedIn from Vela (Outbound only)**
+**Update LinkedIn from Sift (Outbound only)**
 ```text
-Use the `linkedin` skill. Pull my approved Vela Super Context via MCP, export my current LinkedIn profile with `just linkedin-export`, draft updated Headline, About, Experience, and Projects in `context/linkedin-draft.md`, and run `just linkedin-check`. Show me the Before vs. After diff and wait for my approval before applying changes in the browser.
+Use the `linkedin` skill. Pull my approved Sift Super Context via MCP, export my current LinkedIn profile with `just linkedin-export`, draft updated Headline, About, Experience, and Projects in `context/linkedin-draft.md`, and run `just linkedin-check`. Show me the Before vs. After diff and wait for my approval before applying changes in the browser.
 ```
 
 **Offline mode (no MCP, Markdown export only)**
@@ -110,7 +123,7 @@ You don't need to configure repos one by one:
 
 Private repo modes:
 
-| Mode | What gets sent to Vela |
+| Mode | What gets sent to Sift |
 | --- | --- |
 | `named` | Project name, architecture, stack, highlights, and optional public website URL in `extra.url` (auto-inferred from GitHub's Website field if set). Private repo URL stays local. |
 | `anonymized` *(default)* | Languages, frameworks, architecture patterns, and anonymized impact. No project/company name or URL. |
@@ -119,7 +132,7 @@ Private repo modes:
 ## Privacy & local files
 
 - `workspace/` (cloned repos, manifest, selection, digest) and `context/` (optional per-repo notes and offline `super-context.md`) are gitignored by default.
-- Source code and `.env` files stay on your machine—Vela only receives the structured proposals you review and approve.
+- Source code and `.env` files stay on your machine—Sift only receives the structured proposals you review and approve.
 - If you export locally to `context/super-context.md`, run `just check-context` to check for token patterns or accidentally included private repo URLs.
 
 ## Command reference
