@@ -66,8 +66,8 @@ The first time your agent connects, your browser will open so you can sign in to
 ## 2. Clone this repo and open it in your agent
 
 ```bash
-git clone https://github.com/caiostoduto/cv-context.git
-cd cv-context
+git clone https://github.com/caiostoduto/sift-companion.git
+cd sift-companion
 ```
 
 Open the directory in your AI client. It will pick up `AGENTS.md` and the skills in `.agents/skills/` automatically.
