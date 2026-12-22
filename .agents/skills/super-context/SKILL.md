@@ -27,6 +27,7 @@ Use this skill to transform raw technical evidence (from selected public & priva
 - **Deduplicate first**: Call `list_context_entries` before proposing anything.
   - `profile` is a **singleton** (max 1 per user) — if one exists, use `propose_context_update`, never `propose_context_entry`.
   - Enrich existing `active` entries (`experience`, `project`, `skill`, `education`) via `propose_context_update` with the **complete merged `data` object** instead of creating duplicates.
+  - **Ask on conflicts**: If a new source contradicts an existing Vela entry (e.g., different employment/graduation dates, role title, location, or metric), surface both values to the user and ask which one to keep before calling `propose_context_update`.
 - **CAR / XYZ bullets**: Write sharp bullets pairing **Strong Ownership Verb + Concrete Mechanism/Architecture/Tools + Quantified Outcome or Engineering Scale**. Avoid weak verbs ("helped with", "worked on") and vague clichés.
 - **RenderCV bullet safety**: Never use `" - "` inside a highlight string (RenderCV splits `" - "` into a nested sub-bullet; use `—` or `:` instead). Keep highlights concise (`<= 280` chars).
 - **Date format**: Normalize dates to `YYYY-MM`, `YYYY-MM-DD`, `YYYY`, or lowercase `"present"` (never `"Present"`).

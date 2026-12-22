@@ -34,6 +34,7 @@ Outputs:
 If a Vela MCP server (`vela` or `vela-dev`) is connected, **always call `list_context_entries` first**:
 - **`profile` is a singleton**: if one already exists, use `propose_context_update` with its `entryId` only if the imported document adds missing fields (location, phone, website, social links, headline) or fixes errors—never call `propose_context_entry` for a second `profile`.
 - **Deduplicate every other kind**: if an experience, education, project, certification, or skill category already exists, omit it if already covered or call `propose_context_update` with the **complete merged `data` object** (preserving existing accurate highlights and `extra` keys while integrating new facts).
+- **Ask on conflicts**: if the imported document contradicts existing Vela data (dates, titles, metrics, or GPA), show both values and ask the user which one is authoritative before proposing an update.
 - Call `propose_context_entry` only for genuinely new entries.
 
 ### 3. Follow Vela Extraction & Quality Rules
