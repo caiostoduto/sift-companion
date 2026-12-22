@@ -55,13 +55,16 @@ Always read a skill's `SKILL.md` before executing its workflow.
 ## Standard End-to-End Workflow
 
 1. **Check status & existing Vela vault**: Run `just status`, and if Vela MCP is connected, call `list_context_entries` to see what is already in the user's Super Context.
-2. **Acquire & select sources**: Follow `.agents/skills/github-repos/SKILL.md` (`just github-all`), review `workspace/repos/selection.json` with the user (confirm exclusions and `named` vs `anonymized` for private repos), and re-index (`just github-index`).
-3. **Analyze selected repositories**: Read `workspace/index/github-summary.md` and inspect high-signal selected repos across **both** `public/` and `private/`.
-4. **Write modular source notes**: Create or update per-repo notes in `context/sources/github/{public,private}/` using `.agents/skills/super-context/templates/repo-note.md`.
-5. **Interview for missing context**: Ask concise, targeted questions about roles, timelines, team scope, education/coursework, and quantifiable impact.
-6. **Sync to Vela Super Context**:
-   - **With Vela MCP**: Propose new entries via `propose_context_entry` and enrichments via `propose_context_update`, then direct the user to review & approve them in Vela's Super Context queue.
+2. **Gather all Inbound sources first** (ask the user which ones to include before analyzing):
+   - **Local resumes / transcripts** (`.agents/skills/resume-import/SKILL.md`): run `just import-extract` on any PDF/DOCX/YAML files.
+   - **LinkedIn Inbound** (`.agents/skills/linkedin/SKILL.md`): run `just linkedin-export` (or `just linkedin-login` first if not signed in).
+   - **GitHub repositories** (`.agents/skills/github-repos/SKILL.md`): run `just github-all`, review `workspace/repos/selection.json` with the user (exclusions + `named` vs `anonymized` for private repos), and apply their choices.
+3. **Analyze & write modular source notes**: Inspect high-signal selected repos across **both** `public/` and `private/` alongside extracted resumes and LinkedIn data; optionally write per-repo notes in `context/sources/github/{public,private}/`.
+4. **Resolve conflicts & interview for missing context**: Surface any conflicting dates, titles, locations, or metrics across sources and ask the user which value is authoritative, plus ask concise questions about missing impact or education/coursework.
+5. **Sync to Vela Super Context**:
+   - **With Vela MCP**: Propose deduplicated new entries (`propose_context_entry`) and side-by-side enrichments (`propose_context_update`), then pause so the user can review & approve them in Vela's Super Context queue.
    - **Offline / Markdown fallback**: Generate `context/super-context.md` and run `just check-context`.
+6. **Optional Outbound sync (Vela → LinkedIn)**: Once approved in Vela, follow `.agents/skills/linkedin/SKILL.md` (Mode B) to draft `context/linkedin-draft.md`, validate with `just linkedin-check`, review the Before/After diff, and apply approved sections via `playwright-cli`.
 
 ## Workspace Layout
 

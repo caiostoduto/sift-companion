@@ -61,50 +61,41 @@ Open the directory in your AI client. It will pick up `AGENTS.md` and the skills
 
 ## 3. Copy a prompt to get started
 
-### First-time setup (full GitHub scan)
+### Full setup (all-in-one guided flow)
+
+This walks through everything in the right order—gathering all your inbound sources first (resumes, LinkedIn, GitHub), resolving any conflicts, proposing updates into Vela, and optionally syncing your approved Vela vault back out to LinkedIn:
 
 ```text
-Read AGENTS.md. Check what I already have in Vela via MCP, then run `just github-all` to discover, clone, and index my GitHub repositories.
+Read AGENTS.md and guide me through the full Vela Companion setup step by step, pausing for my confirmation between stages:
 
-Before analyzing everything, summarize my repos grouped by public, private, and likely noise (forks/classroom/dotfiles), and ask me which ones to exclude and which private repos should be `named` (with an optional public URL) vs `anonymized`. Apply my answers for me.
-
-After I confirm, inspect the selected repos, ask me quick questions about missing impact metrics, roles, or education, and propose the resulting projects, skills, and updates into my Vela Super Context.
+1. Check what I already have in Vela via MCP (`list_context_entries`).
+2. Ask which inbound sources I want to include right now:
+   - Local resumes or academic transcripts (PDF/DOCX/YAML) via `resume-import` (`just import-extract`)
+   - My LinkedIn profile via `linkedin` Inbound (`just linkedin-export`, or `just linkedin-login` first if needed)
+   - My GitHub repositories via `github-repos` (`just github-all`)
+3. For GitHub, summarize my repos grouped by public, private, and likely noise (forks/classroom/dotfiles), and ask me which to exclude and which private repos should be `named` (with optional public URL) vs `anonymized`. Apply my answers for me.
+4. Analyze all selected sources together. Flag any conflicting dates, titles, or facts across sources (ask me which value is correct — never silently overwrite), and ask quick questions about missing impact metrics, roles, or education.
+5. Propose all deduplicated new entries and side-by-side updates into my Vela Super Context via MCP, then pause so I can review and approve them in Vela.
+6. After I approve them in Vela, ask if I want to run LinkedIn Outbound (`context/linkedin-draft.md` + `just linkedin-check` + Before/After diff + section-by-section browser apply).
 ```
 
-### Sync new work later
+---
 
+### Follow-up prompts (use anytime later)
+
+**Sync new GitHub work later**
 ```text
 Read my current Vela Super Context via MCP, re-run `just github-all`, and inspect only the repositories that are new or recently updated. Propose new entries or updates for anything missing without duplicating existing entries.
 ```
 
-### Import an existing resume or academic transcript (PDF, DOCX, YAML)
-
-```text
-Use the `resume-import` skill. Run `just import-extract path/to/resume.pdf path/to/transcript.pdf`, read my current Vela Super Context via MCP so nothing gets duplicated, and propose the extracted experience, education (with full coursework), certifications, and languages into Vela.
-```
-
-### Import from LinkedIn into Vela (Inbound)
-
-```text
-Use the `linkedin` skill. Run `just linkedin-export` (or `just linkedin-login` first if I'm not signed in), read my current Vela Super Context via MCP so nothing gets duplicated, and propose any missing experience, skills, certifications, projects, or enrichments from my LinkedIn profile into Vela.
-```
-
-### Update LinkedIn from Vela (Outbound)
-
+**Update LinkedIn from Vela (Outbound only)**
 ```text
 Use the `linkedin` skill. Pull my approved Vela Super Context via MCP, export my current LinkedIn profile with `just linkedin-export`, draft updated Headline, About, Experience, and Projects in `context/linkedin-draft.md`, and run `just linkedin-check`. Show me the Before vs. After diff and wait for my approval before applying changes in the browser.
 ```
 
-### Add a private repo that backs a public website/product
-
+**Offline mode (no MCP, Markdown export only)**
 ```text
-Include <owner/repo> as a `named` private project with public URL <https://example.com>. Set its disclosure mode with `just github-disclosure`, inspect the codebase locally, and propose a Super Context project entry to Vela without leaking private repo URLs or secrets.
-```
-
-### Offline mode (no MCP, Markdown export only)
-
-```text
-Run `just github-all`, review `workspace/repos/selection.json` with me, analyze the selected repositories, and generate `context/super-context.md`. Run `just check-context` at the end to verify no secrets or private repo URLs leaked.
+Run `just github-all` (and `just import-extract` if I have local resumes), review `workspace/repos/selection.json` with me, analyze the selected sources, and generate `context/super-context.md`. Run `just check-context` at the end to verify no secrets or private repo URLs leaked.
 ```
 
 ## Choosing which repos are included
