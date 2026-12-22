@@ -45,6 +45,8 @@ All skills live under `.agents/skills/` and follow the standard Agent Skills for
 | --- | --- | --- |
 | `github-repos` | `.agents/skills/github-repos/SKILL.md` | Discovering, downloading (`public/` & `private/`), selecting/excluding repos, setting private disclosure modes, and indexing via `gh`. |
 | `resume-import` | `.agents/skills/resume-import/SKILL.md` | Extracting text from local PDF, DOCX, YAML, or Markdown resumes & academic transcripts and reconciling them into Vela Super Context. |
+| `linkedin` | `.agents/skills/linkedin/SKILL.md` | Bidirectional LinkedIn sync via `playwright-cli`: Inbound export (`/in/me/` + `/details/*` → Vela MCP) and Outbound drafting + section-by-section browser updates. |
+| `playwright-cli` | `.agents/skills/playwright-cli/SKILL.md` | Low-level browser automation reference used by the `linkedin` skill for snapshots, clicks, and form fills. |
 | `super-context` | `.agents/skills/super-context/SKILL.md` | Turning selected sources and user interviews into modular notes, pushing proposals to Vela via OAuth 2.1 MCP, or synthesizing `context/super-context.md`. |
 
 Always read a skill's `SKILL.md` before executing its workflow.
@@ -83,5 +85,4 @@ context/               # Gitignored generated career context
 
 ## Roadmap (Planned Future Skills)
 
-- **LinkedIn Browser Sync**: Pull approved Super Context (`list_context_entries`) and tailored resumes (`get_resume`) from Vela MCP and control the user's browser to align LinkedIn profile sections.
 - **Web Presence Search**: Search talks, blog posts, OSS mentions, and publications to propose enriched proof links into Vela.

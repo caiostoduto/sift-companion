@@ -67,6 +67,18 @@ github-all *args:
 import-extract *args:
     uv run .agents/skills/resume-import/scripts/extract_docs.py {{args}}
 
+# Open LinkedIn login in a persistent browser profile (workspace/browser-profile)
+linkedin-login:
+    python3 .agents/skills/linkedin/scripts/export_linkedin.py --login-only
+
+# Export LinkedIn profile and /details/ sections via playwright-cli
+linkedin-export *args:
+    python3 .agents/skills/linkedin/scripts/export_linkedin.py {{args}}
+
+# Validate context/linkedin-draft.md against LinkedIn character limits & privacy rules
+linkedin-check *args:
+    python3 .agents/skills/linkedin/scripts/check_linkedin_draft.py {{args}}
+
 # Validate context/super-context.md structure and scan for secrets or leaked private repo URLs
 check-context *args:
     python3 .agents/skills/super-context/scripts/check_context.py {{args}}

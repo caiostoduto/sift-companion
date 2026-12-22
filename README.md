@@ -9,7 +9,8 @@ Your private source code never leaves your machine—only the career facts, proj
 - [`gh`](https://cli.github.com/) logged in (`gh auth login`)
 - `git`
 - `python3` (3.10+)
-- [`uv`](https://docs.astral.sh/uv/) *(optional — enables the interactive checkbox TUI `just github-select-ui`)*
+- [`uv`](https://docs.astral.sh/uv/) *(optional — enables the interactive checkbox TUI `just github-select-ui` and PDF/DOCX extraction)*
+- [`playwright-cli`](https://playwright.dev/) *(optional — enables LinkedIn Inbound & Outbound browser sync)*
 - [`just`](https://github.com/casey/just) *(optional)*
 
 ## 1. Connect Vela MCP to your AI client
@@ -82,6 +83,18 @@ Read my current Vela Super Context via MCP, re-run `just github-all`, and inspec
 Use the `resume-import` skill. Run `just import-extract path/to/resume.pdf path/to/transcript.pdf`, read my current Vela Super Context via MCP so nothing gets duplicated, and propose the extracted experience, education (with full coursework), certifications, and languages into Vela.
 ```
 
+### Import from LinkedIn into Vela (Inbound)
+
+```text
+Use the `linkedin` skill. Run `just linkedin-export` (or `just linkedin-login` first if I'm not signed in), read my current Vela Super Context via MCP so nothing gets duplicated, and propose any missing experience, skills, certifications, projects, or enrichments from my LinkedIn profile into Vela.
+```
+
+### Update LinkedIn from Vela (Outbound)
+
+```text
+Use the `linkedin` skill. Pull my approved Vela Super Context via MCP, export my current LinkedIn profile with `just linkedin-export`, draft updated Headline, About, Experience, and Projects in `context/linkedin-draft.md`, and run `just linkedin-check`. Show me the Before vs. After diff and wait for my approval before applying changes in the browser.
+```
+
 ### Add a private repo that backs a public website/product
 
 ```text
@@ -129,6 +142,9 @@ just github-select-ui    # open interactive checkbox TUI for repos & private dis
 just github-index        # rebuild workspace/index/github-summary.md
 just github-all          # sync + select + index
 just import-extract      # extract text from local PDF/DOCX/YAML resumes & transcripts
+just linkedin-login      # open LinkedIn login in persistent workspace/browser-profile
+just linkedin-export     # export LinkedIn /in/me/ + /details/* into workspace/index/linkedin/
+just linkedin-check      # check context/linkedin-draft.md for character limits & leaks
 just check-context       # check local context/super-context.md for leaks
 just clean-workspace     # delete cloned repos and index cache (keeps context/)
 ```
