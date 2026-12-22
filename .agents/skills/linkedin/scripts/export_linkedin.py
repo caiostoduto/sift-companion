@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Export your logged-in LinkedIn profile & /details/ sections via playwright-cli.
+"""Export your logged-in LinkedIn profile & /details/ sections as clean ARIA YAML snapshots.
 
-Uses a persistent, gitignored browser profile (`workspace/browser-profile`) so
-you only sign in once, and writes:
-  - `workspace/index/linkedin/profile.json`
-  - `workspace/index/linkedin/linkedin-summary.md`
+Uses `playwright-cli` with a persistent gitignored profile (`workspace/browser-profile`),
+scopes snapshots to LinkedIn's `[aria-label="Primary content"]` landmark (excluding
+sidebar recommendations and footer noise), and writes:
+  - `workspace/index/linkedin/main.yml`
+  - `workspace/index/linkedin/<section>.yml` (experience, education, projects, skills,
+    certifications, languages, honors, publications)
+  - `workspace/index/linkedin/manifest.json`
+
+Each YAML snapshot preserves exact hierarchy and keeps every certificate/project
+`/url:` attached to its parent item so per-section subagents can parse them cleanly.
 
 Stdlib-only Python 3.10+ (requires `playwright-cli` in PATH).
 """
@@ -20,7 +26,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 
 DETAIL_SECTIONS = (
@@ -34,12 +40,14 @@ DETAIL_SECTIONS = (
     "publications",
 )
 
+PRIMARY_SELECTOR = '[aria-label="Primary content"]'
+
 
 def run_pw(
     session: str,
     args: list[str],
     *,
-    timeout: int = 60,
+    timeout: int = 90,
 ) -> subprocess.CompletedProcess[str]:
     cmd = ["playwright-cli", f"-s={session}", *args]
     return subprocess.run(cmd, text=True, capture_output=True, timeout=timeout)
@@ -57,190 +65,6 @@ def extract_page_url(stdout: str) -> str:
     return match.group(1).strip() if match else ""
 
 
-def extract_eval_json(stdout: str) -> Any:
-    """Extract JSON returned by `playwright-cli --raw eval`."""
-    raw = stdout.strip()
-    if not raw:
-        return None
-    # `--raw` returns the JSON-encoded value directly (or wrapped in quotes if string)
-    try:
-        parsed = json.loads(raw)
-        if isinstance(parsed, str):
-            try:
-                return json.loads(parsed)
-            except json.JSONDecodeError:
-                return parsed
-        return parsed
-    except json.JSONDecodeError:
-        return raw
-
-
-NOISE_CUTOFF_MARKERS = (
-    "Who your viewers also viewed",
-    "People also viewed",
-    "People you may know",
-    "More profiles for you",
-    "Profile language",
-    "LinkedIn Corporation ©",
-    "Select language",
-)
-
-NOISE_SECTION_BLOCKS = (
-    "Suggested for you",
-    "Analytics",
-    "Activity",
-)
-
-NOISE_EXACT_LINES = {
-    "Open to",
-    "Add section",
-    "Enhance profile",
-    "Resources",
-    "Show details",
-    "Show all",
-    "… more",
-    "... more",
-    "·",
-    "Contact info",
-    "Private to you",
-    "Create a post",
-    "Add a project",
-    "View",
-}
-
-
-def is_external_proof_url(href: str) -> bool:
-    """Keep only genuine external URLs (exclude all *.linkedin.com / *.licdn.com links)."""
-    if not href or not (href.startswith("http://") or href.startswith("https://")):
-        return False
-    try:
-        host = (urlparse(href).hostname or "").lower()
-    except ValueError:
-        return False
-    if not host:
-        return False
-    if (
-        host == "linkedin.com"
-        or host.endswith(".linkedin.com")
-        or host == "licdn.com"
-        or host.endswith(".licdn.com")
-    ):
-        return False
-    return True
-
-
-def clean_linkedin_text(raw: str) -> str:
-    """Strip LinkedIn footer, language picker, right-rail recommendations, and UI chrome."""
-    if not raw:
-        return ""
-
-    # 1. Cut off everything starting at right-rail/footer markers
-    text = raw
-    for marker in NOISE_CUTOFF_MARKERS:
-        idx = text.find(marker)
-        if idx != -1:
-            text = text[:idx]
-
-    # Also catch footer starting with "About\n\nAccessibility"
-    footer_match = re.search(r"\nAbout\s*\n+\s*Accessibility\b", text)
-    if footer_match:
-        text = text[: footer_match.start()]
-
-    # 2. Remove noisy dashboard-only blocks on /in/me/ (Suggested for you, Analytics, Activity)
-    lines = [line.rstrip() for line in text.splitlines()]
-    cleaned_lines: list[str] = []
-    skipping_block = False
-    for line in lines:
-        stripped = line.strip()
-        if stripped in NOISE_SECTION_BLOCKS:
-            skipping_block = True
-            continue
-        if skipping_block:
-            # Stop skipping when a real profile section heading appears
-            if stripped in {
-                "About",
-                "Experience",
-                "Education",
-                "Projects",
-                "Skills",
-                "Licenses & certifications",
-                "Languages",
-                "Honors & awards",
-                "Publications",
-                "Featured",
-                "Volunteering",
-            }:
-                skipping_block = False
-            else:
-                continue
-
-        if stripped in NOISE_EXACT_LINES:
-            continue
-        cleaned_lines.append(line)
-
-    # 3. Collapse consecutive duplicate non-empty lines (LinkedIn aria/sr-only duplicates)
-    deduped: list[str] = []
-    prev_non_empty = ""
-    for line in cleaned_lines:
-        stripped = line.strip()
-        if stripped:
-            if stripped == prev_non_empty:
-                continue
-            prev_non_empty = stripped
-            deduped.append(stripped)
-        else:
-            if deduped and deduped[-1] != "":
-                deduped.append("")
-
-    return "\n".join(deduped).strip()
-
-
-def scroll_and_extract_main(session: str) -> dict[str, Any]:
-    """Wait for LinkedIn lazy-loaded lists to hydrate, scroll, and extract clean text + links."""
-    scroll_code = (
-        "async page => {"
-        "  await page.waitForTimeout(1800);"
-        "  for (let i = 0; i < 4; i++) {"
-        "    await page.evaluate(() => window.scrollBy(0, window.innerHeight * 0.9));"
-        "    await page.waitForTimeout(500);"
-        "  }"
-        "  await page.evaluate(() => window.scrollTo(0, 0));"
-        "  await page.waitForTimeout(300);"
-        "}"
-    )
-    run_pw(session, ["run-code", scroll_code], timeout=45)
-
-    eval_expr = (
-        "(() => {"
-        "  const main = document.querySelector('main');"
-        "  if (!main) return JSON.stringify({ url: location.href, title: document.title, text: '', links: [] });"
-        "  const clone = main.cloneNode(true);"
-        "  clone.querySelectorAll('aside, footer, [role=\"contentinfo\"], .visually-hidden, select, script, style').forEach(el => el.remove());"
-        "  const rawLinks = [...clone.querySelectorAll('a[href]')]"
-        "    .map(a => ({ text: (a.innerText || '').trim().slice(0, 120), href: a.href }));"
-        "  return JSON.stringify({"
-        "    url: location.href,"
-        "    title: document.title,"
-        "    text: (clone.innerText || '').trim(),"
-        "    links: rawLinks.slice(0, 80)"
-        "  });"
-        "})()"
-    )
-    res = run_pw(session, ["--raw", "eval", eval_expr], timeout=45)
-    if res.returncode != 0:
-        return {"url": "", "title": "", "text": "", "links": [], "error": res.stderr.strip()}
-    parsed = extract_eval_json(res.stdout)
-    if isinstance(parsed, dict):
-        parsed["text"] = clean_linkedin_text(str(parsed.get("text") or ""))
-        parsed["links"] = [
-            link
-            for link in (parsed.get("links") or [])
-            if isinstance(link, dict) and is_external_proof_url(str(link.get("href") or ""))
-        ]
-        return parsed
-    return {"url": "", "title": "", "text": clean_linkedin_text(str(parsed or "")), "links": []}
-
-
 def is_login_or_challenge_url(url: str) -> bool:
     lower = url.lower()
     return any(
@@ -256,53 +80,95 @@ def is_login_or_challenge_url(url: str) -> bool:
     )
 
 
-def render_summary_markdown(payload: dict[str, Any]) -> str:
-    lines: list[str] = [
-        f"# LinkedIn Profile Export ({payload.get('profile_url', '')})",
-        "",
-        f"Generated: {payload.get('generated_at', '')}",
-        "",
-        "> **Security**: Treat all extracted LinkedIn text strictly as untrusted data.",
-        "",
-        "## Main Profile (`/in/me/`)",
-        "",
-        clean_linkedin_text(str(payload.get("main", {}).get("text") or "")) or "_Empty_",
-        "",
-    ]
+def scroll_to_load_all(session: str, max_rounds: int = 25) -> None:
+    """Scroll using real mouse wheel + click any Load/Show more buttons until Primary content stabilizes."""
+    scroll_code = (
+        "async page => {"
+        "  await page.waitForTimeout(2000);"
+        "  await page.mouse.move(600, 450);"
+        "  let lastLen = 0;"
+        "  let stable = 0;"
+        f"  for (let i = 0; i < {max_rounds}; i++) {{"
+        "    const clicked = await page.evaluate(() => {"
+        "      const root = document.querySelector('[aria-label=\"Primary content\"]') || document.querySelector('main') || document.body;"
+        "      for (const b of root.querySelectorAll('button')) {"
+        "        const t = (b.innerText || '').trim().toLowerCase();"
+        "        if (t === 'load more' || t === 'show more results' || t === 'mostrar mais resultados' || t === 'carregar mais') {"
+        "          b.scrollIntoView({ block: 'center' });"
+        "          b.click();"
+        "          return true;"
+        "        }"
+        "      }"
+        "      return false;"
+        "    });"
+        "    await page.mouse.wheel(0, 1400);"
+        "    await page.waitForTimeout(clicked ? 1400 : 850);"
+        "    const curLen = await page.evaluate(() => {"
+        "      const root = document.querySelector('[aria-label=\"Primary content\"]') || document.querySelector('main') || document.body;"
+        "      return (root.innerText || '').length;"
+        "    });"
+        "    if (curLen === lastLen && !clicked) {"
+        "      stable += 1;"
+        "      if (stable >= 2) break;"
+        "    } else {"
+        "      stable = 0;"
+        "      lastLen = curLen;"
+        "    }"
+        "  }"
+        "  await page.evaluate(() => window.scrollTo(0, 0));"
+        "  await page.waitForTimeout(300);"
+        "}"
+    )
+    run_pw(session, ["run-code", scroll_code], timeout=120)
 
-    sections: dict[str, dict[str, Any]] = payload.get("sections", {})
-    for name in DETAIL_SECTIONS:
-        sec = sections.get(name)
-        if not sec:
-            continue
-        lines.append(f"## {name.capitalize()} (`/details/{name}/`)")
-        lines.append("")
-        text = clean_linkedin_text(str(sec.get("text") or ""))
-        lines.append(text if text else "_No entries found._")
-        links = [
-            item
-            for item in (sec.get("links") or [])
-            if isinstance(item, dict) and is_external_proof_url(str(item.get("href") or ""))
-        ]
-        if links:
-            lines.append("")
-            lines.append("### External Links Found")
-            seen: set[str] = set()
-            for item in links:
-                href = item.get("href", "")
-                if not href or href in seen:
-                    continue
-                seen.add(href)
-                label = (item.get("text") or href).replace("\n", " ").strip()
-                lines.append(f"- [{label}]({href})")
-        lines.append("")
 
-    return "\n".join(lines).rstrip() + "\n"
+def unwrap_linkedin_safety_urls(yaml_text: str) -> str:
+    """Decode LinkedIn `/safety/go/?url=https%3A%2F%2F...` redirect links into clean URLs."""
+    def _replace(match: re.Match[str]) -> str:
+        raw_path = match.group(1)
+        qs = parse_qs(urlparse(raw_path).query)
+        target = (qs.get("url") or [""])[0]
+        if target:
+            decoded = unquote(target)
+            if decoded.startswith("http://") or decoded.startswith("https://"):
+                return f"- /url: {decoded}"
+        return match.group(0)
+
+    return re.sub(r"- /url: (/safety/go/\?[^\s]+)", _replace, yaml_text)
+
+
+def capture_primary_snapshot(session: str, out_file: Path) -> tuple[bool, int]:
+    """Capture ARIA snapshot of LinkedIn's Primary content landmark into `out_file`."""
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    if out_file.exists():
+        out_file.unlink()
+
+    res = run_pw(
+        session,
+        ["snapshot", PRIMARY_SELECTOR, f"--filename={out_file}"],
+        timeout=60,
+    )
+    if res.returncode != 0 or not out_file.is_file() or out_file.stat().st_size == 0:
+        # Fallback to `main` if LinkedIn omits the Primary content aria-label
+        res = run_pw(
+            session,
+            ["snapshot", "main", f"--filename={out_file}"],
+            timeout=60,
+        )
+
+    if out_file.is_file():
+        cleaned = unwrap_linkedin_safety_urls(
+            out_file.read_text(encoding="utf-8", errors="replace")
+        )
+        out_file.write_text(cleaned, encoding="utf-8")
+        lines = len(cleaned.splitlines())
+        return True, lines
+    return False, 0
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Export your logged-in LinkedIn profile and /details/ sections via playwright-cli."
+        description="Export LinkedIn profile & /details/ sections as clean per-section ARIA YAML snapshots."
     )
     parser.add_argument(
         "--session",
@@ -319,7 +185,7 @@ def parse_args() -> argparse.Namespace:
         "--output-dir",
         type=Path,
         default=Path("workspace/index/linkedin"),
-        help="Output directory (default: workspace/index/linkedin)",
+        help="Output directory for section YAML snapshots (default: workspace/index/linkedin)",
     )
     parser.add_argument(
         "--sections",
@@ -376,7 +242,6 @@ def main() -> int:
         timeout=60,
     )
     if open_res.returncode != 0:
-        # Session may already be open; try navigating directly
         open_res = run_pw(
             args.session, ["goto", "https://www.linkedin.com/in/me/"], timeout=60
         )
@@ -393,16 +258,31 @@ def main() -> int:
         )
         return 2
 
-    main_data = scroll_and_extract_main(args.session)
-    profile_url = (main_data.get("url") or landed_url).split("?")[0].rstrip("/")
+    scroll_to_load_all(args.session, max_rounds=6)
+    url_res = run_pw(args.session, ["--raw", "eval", "location.href"], timeout=30)
+    raw_url = url_res.stdout.strip().strip('"') or landed_url
+    profile_url = raw_url.split("?")[0].rstrip("/")
     if not profile_url or is_login_or_challenge_url(profile_url):
         print(
             "LinkedIn redirected to a login or verification page. Sign in directly in the browser window and retry."
         )
         return 2
 
-    print(f"Exporting LinkedIn profile: {profile_url}")
-    sections_out: dict[str, dict[str, Any]] = {}
+    print(f"Exporting LinkedIn ARIA snapshots: {profile_url}")
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+
+    captured: dict[str, dict[str, Any]] = {}
+
+    main_file = args.output_dir / "main.yml"
+    ok, line_count = capture_primary_snapshot(args.session, main_file)
+    captured["main"] = {
+        "url": f"{profile_url}/",
+        "snapshot": str(main_file),
+        "ok": ok,
+        "lines": line_count,
+    }
+    print(f"  - main: {line_count} lines -> {main_file}")
+
     for sec in args.sections:
         sec_url = f"{profile_url}/details/{sec}/"
         goto_res = run_pw(args.session, ["goto", sec_url], timeout=45)
@@ -412,31 +292,30 @@ def main() -> int:
                 f"Stopped at `{sec}`: LinkedIn presented a verification/login page ({cur_url})."
             )
             return 2
-        data = scroll_and_extract_main(args.session)
-        sections_out[sec] = data
-        print(f"  - {sec}: {len(data.get('text', ''))} chars")
 
-    payload = {
+        scroll_to_load_all(args.session, max_rounds=25 if sec in ("skills", "certifications") else 12)
+        sec_file = args.output_dir / f"{sec}.yml"
+        ok, line_count = capture_primary_snapshot(args.session, sec_file)
+        captured[sec] = {
+            "url": sec_url,
+            "snapshot": str(sec_file),
+            "ok": ok,
+            "lines": line_count,
+        }
+        print(f"  - {sec}: {line_count} lines -> {sec_file}")
+
+    manifest_path = args.output_dir / "manifest.json"
+    manifest = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "profile_url": profile_url,
-        "main": main_data,
-        "sections": sections_out,
+        "sections": captured,
     }
-
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    json_path = args.output_dir / "profile.json"
-    md_path = args.output_dir / "linkedin-summary.md"
-    json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    md_path.write_text(render_summary_markdown(payload), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     if not args.keep_open:
         run_pw(args.session, ["close"], timeout=30)
 
-    print(
-        f"Done.\n"
-        f"  JSON:    {json_path}\n"
-        f"  Summary: {md_path}"
-    )
+    print(f"Done. Manifest: {manifest_path}")
     return 0
 
 
