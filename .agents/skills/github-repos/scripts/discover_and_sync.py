@@ -14,9 +14,12 @@ import argparse
 import concurrent.futures
 import datetime as dt
 import json
+import re
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +48,7 @@ query($login: String!, $cursor: String) {
         homepageUrl
         diskUsage
         stargazerCount
+        createdAt
         pushedAt
         updatedAt
         primaryLanguage { name }
@@ -183,6 +187,7 @@ def normalize_rest_repo(raw: dict[str, Any], user: str) -> dict[str, Any]:
         "primary_language": raw.get("language") or "",
         "default_branch": raw.get("default_branch") or "",
         "topics": raw.get("topics") or [],
+        "created_at": raw.get("created_at") or "",
         "pushed_at": raw.get("pushed_at") or "",
         "updated_at": raw.get("updated_at") or "",
         "sources": ["rest_user_repos"],
@@ -216,6 +221,7 @@ def normalize_graphql_repo(raw: dict[str, Any], user: str) -> dict[str, Any]:
         "primary_language": (raw.get("primaryLanguage") or {}).get("name") or "",
         "default_branch": (raw.get("defaultBranchRef") or {}).get("name") or "",
         "topics": topics,
+        "created_at": raw.get("createdAt") or "",
         "pushed_at": raw.get("pushedAt") or "",
         "updated_at": raw.get("updatedAt") or "",
         "sources": ["graphql_contributed"],
@@ -246,6 +252,8 @@ def merge_repos(
                 existing["topics"] = norm["topics"]
             if not existing.get("homepage") and norm.get("homepage"):
                 existing["homepage"] = norm["homepage"]
+            if not existing.get("created_at") and norm.get("created_at"):
+                existing["created_at"] = norm["created_at"]
         else:
             merged[key] = norm
 
@@ -254,21 +262,94 @@ def merge_repos(
     )
 
 
+def normalize_homepage_url(raw: str) -> str:
+    hp = (raw or "").strip()
+    if not hp or " " in hp:
+        return ""
+    if hp.startswith("http://") or hp.startswith("https://"):
+        return hp
+    if "." in hp and not hp.startswith(".") and "://" not in hp:
+        return f"https://{hp}"
+    return ""
+
+
+def check_url_alive(url: str, timeout: float = 5.0) -> dict[str, Any]:
+    """Check whether a public homepage URL is reachable (HTTP 2xx/3xx)."""
+    normalized = normalize_homepage_url(url)
+    if not normalized:
+        return {"checked": False, "alive": False, "status_code": None, "final_url": "", "error": ""}
+
+    headers = {"User-Agent": "vela-companion/1.0"}
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(normalized, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                code = getattr(resp, "status", None) or resp.getcode()
+                return {
+                    "checked": True,
+                    "alive": 200 <= int(code) < 400,
+                    "status_code": int(code),
+                    "final_url": resp.geturl(),
+                    "error": "",
+                }
+        except urllib.error.HTTPError as exc:
+            if method == "HEAD" and exc.code in (403, 405, 501):
+                continue
+            return {
+                "checked": True,
+                "alive": False,
+                "status_code": int(exc.code),
+                "final_url": normalized,
+                "error": f"HTTP {exc.code}",
+            }
+        except Exception as exc:
+            if method == "HEAD":
+                continue
+            return {
+                "checked": True,
+                "alive": False,
+                "status_code": None,
+                "final_url": normalized,
+                "error": str(exc)[:160],
+            }
+    return {"checked": True, "alive": False, "status_code": None, "final_url": normalized, "error": "unreachable"}
+
+
+def _parse_gh_api_with_headers(raw_stdout: str) -> tuple[dict[str, str], Any]:
+    """Split `gh api -i` output into lowercase headers dict and parsed JSON body."""
+    sep = "\r\n\r\n" if "\r\n\r\n" in raw_stdout else "\n\n"
+    if sep not in raw_stdout:
+        return {}, json.loads(raw_stdout)
+    header_block, body = raw_stdout.split(sep, 1)
+    headers: dict[str, str] = {}
+    for line in header_block.splitlines()[1:]:
+        if ":" in line:
+            k, v = line.split(":", 1)
+            headers[k.strip().lower()] = v.strip()
+    return headers, json.loads(body)
+
+
 def fetch_user_commits(
     full_name: str, user: str, limit: int = 20
-) -> list[dict[str, str]]:
+) -> tuple[list[dict[str, str]], str, str]:
+    """Return (recent_commits, first_commit_date, latest_commit_date) for `user`."""
     res = run_cmd(
-        ["gh", "api", f"/repos/{full_name}/commits?author={user}&per_page={limit}"],
+        [
+            "gh",
+            "api",
+            "-i",
+            f"/repos/{full_name}/commits?author={user}&per_page={limit}",
+        ],
         timeout=45,
     )
     if res.returncode != 0 or not res.stdout.strip():
-        return []
+        return [], "", ""
     try:
-        items = json.loads(res.stdout)
-    except json.JSONDecodeError:
-        return []
-    if not isinstance(items, list):
-        return []
+        headers, items = _parse_gh_api_with_headers(res.stdout)
+    except (ValueError, json.JSONDecodeError):
+        return [], "", ""
+    if not isinstance(items, list) or not items:
+        return [], "", ""
 
     commits: list[dict[str, str]] = []
     for item in items:
@@ -282,7 +363,27 @@ def fetch_user_commits(
                 "message": message,
             }
         )
-    return commits
+
+    latest_date = commits[0]["date"] if commits else ""
+    first_date = commits[-1]["date"] if commits else ""
+
+    link_header = headers.get("link", "")
+    last_match = re.search(r'<([^>]+)>;\s*rel="last"', link_header)
+    if last_match:
+        last_url = last_match.group(1)
+        last_res = run_cmd(["gh", "api", last_url], timeout=45)
+        if last_res.returncode == 0 and last_res.stdout.strip():
+            try:
+                last_items = json.loads(last_res.stdout)
+                if isinstance(last_items, list) and last_items:
+                    oldest = last_items[-1].get("commit") or {}
+                    oldest_date = ((oldest.get("author") or {}).get("date") or "")[:10]
+                    if oldest_date:
+                        first_date = oldest_date
+            except json.JSONDecodeError:
+                pass
+
+    return commits, first_date, latest_date
 
 
 def fetch_user_prs(full_name: str, user: str, limit: int = 20) -> list[dict[str, Any]]:
@@ -325,15 +426,33 @@ def sync_single_repo(
     discover_only: bool,
     max_size_kb: int,
     skip_contributions: bool,
+    skip_url_check: bool,
 ) -> dict[str, Any]:
     full_name = repo["full_name"]
     visibility = repo["visibility"]
     dest = workspace / visibility / repo_dir_name(full_name)
     repo["local_path"] = str(dest)
 
-    # Collect authored commits & PRs for org/contributed repos (and owned forks)
+    normalized_hp = normalize_homepage_url(repo.get("homepage") or "")
+    if normalized_hp:
+        repo["homepage"] = normalized_hp
+        if not skip_url_check:
+            repo["homepage_status"] = check_url_alive(normalized_hp)
+        else:
+            repo["homepage_status"] = {
+                "checked": False,
+                "alive": None,
+                "status_code": None,
+                "final_url": normalized_hp,
+                "error": "",
+            }
+    else:
+        repo["homepage_status"] = None
+
     if not skip_contributions:
-        commits = fetch_user_commits(full_name, user, limit=20)
+        commits, first_commit_date, latest_commit_date = fetch_user_commits(
+            full_name, user, limit=20
+        )
         prs = (
             fetch_user_prs(full_name, user, limit=20)
             if repo["relationship"] in ("org", "contributed")
@@ -341,6 +460,8 @@ def sync_single_repo(
         )
         repo["contributions"] = {
             "recent_commits_count": len(commits),
+            "first_commit_date": first_commit_date,
+            "latest_commit_date": latest_commit_date,
             "recent_commits": commits,
             "prs_count": len(prs),
             "prs": prs,
@@ -348,6 +469,8 @@ def sync_single_repo(
     else:
         repo["contributions"] = {
             "recent_commits_count": None,
+            "first_commit_date": "",
+            "latest_commit_date": "",
             "recent_commits": [],
             "prs_count": None,
             "prs": [],
@@ -465,6 +588,11 @@ def parse_args() -> argparse.Namespace:
         help="Skip fetching per-repo authored commit/PR metadata",
     )
     parser.add_argument(
+        "--skip-url-check",
+        action="store_true",
+        help="Skip HTTP liveness checks on repository homepage URLs",
+    )
+    parser.add_argument(
         "--jobs",
         type=int,
         default=4,
@@ -505,6 +633,7 @@ def main() -> int:
                 discover_only=args.discover_only,
                 max_size_kb=max_size_kb,
                 skip_contributions=args.skip_contributions,
+                skip_url_check=args.skip_url_check,
             )
             for repo in repos
         ]

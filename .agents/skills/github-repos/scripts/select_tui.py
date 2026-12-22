@@ -57,6 +57,9 @@ def infer_public_url(repo: dict[str, Any]) -> str:
     hp = str(repo.get("homepage") or "").strip()
     if not hp or " " in hp:
         return ""
+    hp_status = repo.get("homepage_status")
+    if isinstance(hp_status, dict) and hp_status.get("checked") and hp_status.get("alive") is False:
+        return ""
     if hp.startswith("http://") or hp.startswith("https://"):
         return hp
     if "." in hp and not hp.startswith(".") and "://" not in hp:
@@ -378,6 +381,19 @@ class RepoSelectorApp(App[bool]):
         url_cell = Text(
             pub_url if pub_url else "—", style="#3fb950" if pub_url else "#484f58"
         )
+        hp_status = repo.get("homepage_status")
+        if (
+            not pub_url
+            and isinstance(hp_status, dict)
+            and hp_status.get("checked")
+            and hp_status.get("alive") is False
+        ):
+            url_cell = Text(
+                f"dead ({hp_status.get('status_code') or 'err'})", style="#f85149"
+            )
+
+        if repo.get("is_archived"):
+            name_cell = Text.assemble(name_cell, (" [archived]", "#d29922"))
 
         return (
             use_cell,
@@ -493,14 +509,19 @@ class RepoSelectorApp(App[bool]):
             return
         repo = self.repo_by_name[fn]
         desc = (repo.get("description") or "No description").strip()
-        pushed = (repo.get("pushed_at") or "")[:10]
+        contrib = repo.get("contributions") or {}
+        first_d = contrib.get("first_commit_date") or ""
+        latest_d = contrib.get("latest_commit_date") or (repo.get("pushed_at") or "")[:10]
+        date_span = f"{first_d} → {latest_d}" if first_d and latest_d else (latest_d or "")
+        archived_tag = "  ·  ARCHIVED" if repo.get("is_archived") else ""
         detail.update(
             Text.assemble(
                 (fn, "bold #e6edf3"),
+                (archived_tag, "bold #d29922"),
                 ("  ·  ", "#484f58"),
-                (f"pushed {pushed}" if pushed else "", "#8b949e"),
+                (date_span, "#8b949e"),
                 ("  ·  ", "#484f58"),
-                (desc[:110], "#8b949e"),
+                (desc[:100], "#8b949e"),
             )
         )
 

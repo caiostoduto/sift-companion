@@ -43,6 +43,10 @@ def infer_public_url(repo: dict[str, Any]) -> str:
     hp = str(repo.get("homepage") or "").strip()
     if not hp or " " in hp:
         return ""
+    # Do not auto-populate dead homepage URLs into Vela extra.url
+    hp_status = repo.get("homepage_status")
+    if isinstance(hp_status, dict) and hp_status.get("checked") and hp_status.get("alive") is False:
+        return ""
     if hp.startswith("http://") or hp.startswith("https://"):
         return hp
     if "." in hp and not hp.startswith(".") and "://" not in hp:

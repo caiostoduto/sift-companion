@@ -242,11 +242,25 @@ def render_summary_markdown(user: str, entries: list[dict[str, Any]]) -> str:
             lines.append(f"### {item['full_name']} ({tag_str})")
             if item.get("public_url"):
                 lines.append(f"- **Public product URL**: `{item['public_url']}`")
+            elif item.get("homepage"):
+                hp_status = item.get("homepage_status")
+                if isinstance(hp_status, dict) and hp_status.get("checked") and hp_status.get("alive") is False:
+                    lines.append(
+                        f"- **Website**: `{item['homepage']}` *(dead: {hp_status.get('error') or hp_status.get('status_code')})*"
+                    )
+                else:
+                    lines.append(f"- **Website**: `{item['homepage']}`")
             if item.get("description"):
                 lines.append(f"- **Description**: {item['description']}")
+            contrib = item.get("contributions") or {}
+            first_c = contrib.get("first_commit_date") or ""
+            latest_c = contrib.get("latest_commit_date") or ""
+            commit_span = f"{first_c} → {latest_c}" if (first_c or latest_c) else "—"
+            archived_str = "yes" if item.get("is_archived") else "no"
             lines.append(
                 f"- **Status**: `{item.get('clone_status', 'unknown')}` | "
-                f"**Size**: {item.get('disk_usage_kb', 0)} KB | "
+                f"**Archived**: {archived_str} | "
+                f"**Commits span**: {commit_span} | "
                 f"**Stars**: {item.get('stars', 0)} | "
                 f"**Pushed**: {(item.get('pushed_at') or '')[:10]}"
             )
