@@ -20,6 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 
 DETAIL_SECTIONS = (
@@ -74,8 +75,128 @@ def extract_eval_json(stdout: str) -> Any:
         return raw
 
 
+NOISE_CUTOFF_MARKERS = (
+    "Who your viewers also viewed",
+    "People also viewed",
+    "People you may know",
+    "More profiles for you",
+    "Profile language",
+    "LinkedIn Corporation ©",
+    "Select language",
+)
+
+NOISE_SECTION_BLOCKS = (
+    "Suggested for you",
+    "Analytics",
+    "Activity",
+)
+
+NOISE_EXACT_LINES = {
+    "Open to",
+    "Add section",
+    "Enhance profile",
+    "Resources",
+    "Show details",
+    "Show all",
+    "… more",
+    "... more",
+    "·",
+    "Contact info",
+    "Private to you",
+    "Create a post",
+    "Add a project",
+    "View",
+}
+
+
+def is_external_proof_url(href: str) -> bool:
+    """Keep only genuine external URLs (exclude all *.linkedin.com / *.licdn.com links)."""
+    if not href or not (href.startswith("http://") or href.startswith("https://")):
+        return False
+    try:
+        host = (urlparse(href).hostname or "").lower()
+    except ValueError:
+        return False
+    if not host:
+        return False
+    if (
+        host == "linkedin.com"
+        or host.endswith(".linkedin.com")
+        or host == "licdn.com"
+        or host.endswith(".licdn.com")
+    ):
+        return False
+    return True
+
+
+def clean_linkedin_text(raw: str) -> str:
+    """Strip LinkedIn footer, language picker, right-rail recommendations, and UI chrome."""
+    if not raw:
+        return ""
+
+    # 1. Cut off everything starting at right-rail/footer markers
+    text = raw
+    for marker in NOISE_CUTOFF_MARKERS:
+        idx = text.find(marker)
+        if idx != -1:
+            text = text[:idx]
+
+    # Also catch footer starting with "About\n\nAccessibility"
+    footer_match = re.search(r"\nAbout\s*\n+\s*Accessibility\b", text)
+    if footer_match:
+        text = text[: footer_match.start()]
+
+    # 2. Remove noisy dashboard-only blocks on /in/me/ (Suggested for you, Analytics, Activity)
+    lines = [line.rstrip() for line in text.splitlines()]
+    cleaned_lines: list[str] = []
+    skipping_block = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped in NOISE_SECTION_BLOCKS:
+            skipping_block = True
+            continue
+        if skipping_block:
+            # Stop skipping when a real profile section heading appears
+            if stripped in {
+                "About",
+                "Experience",
+                "Education",
+                "Projects",
+                "Skills",
+                "Licenses & certifications",
+                "Languages",
+                "Honors & awards",
+                "Publications",
+                "Featured",
+                "Volunteering",
+            }:
+                skipping_block = False
+            else:
+                continue
+
+        if stripped in NOISE_EXACT_LINES:
+            continue
+        cleaned_lines.append(line)
+
+    # 3. Collapse consecutive duplicate non-empty lines (LinkedIn aria/sr-only duplicates)
+    deduped: list[str] = []
+    prev_non_empty = ""
+    for line in cleaned_lines:
+        stripped = line.strip()
+        if stripped:
+            if stripped == prev_non_empty:
+                continue
+            prev_non_empty = stripped
+            deduped.append(stripped)
+        else:
+            if deduped and deduped[-1] != "":
+                deduped.append("")
+
+    return "\n".join(deduped).strip()
+
+
 def scroll_and_extract_main(session: str) -> dict[str, Any]:
-    """Wait for LinkedIn lazy-loaded lists to hydrate, scroll, and extract text + links."""
+    """Wait for LinkedIn lazy-loaded lists to hydrate, scroll, and extract clean text + links."""
     scroll_code = (
         "async page => {"
         "  await page.waitForTimeout(1800);"
@@ -90,23 +211,34 @@ def scroll_and_extract_main(session: str) -> dict[str, Any]:
     run_pw(session, ["run-code", scroll_code], timeout=45)
 
     eval_expr = (
-        "JSON.stringify({"
-        "  url: location.href,"
-        "  title: document.title,"
-        "  text: (document.querySelector('main')?.innerText || '').trim(),"
-        "  links: [...document.querySelectorAll('main a[href]')]"
-        "    .map(a => ({ text: (a.innerText || '').trim().slice(0, 120), href: a.href }))"
-        "    .filter(l => l.href && !l.href.includes('linkedin.com/in/') && !l.href.includes('linkedin.com/company/') && !l.href.includes('linkedin.com/search/') && l.href.startsWith('http'))"
-        "    .slice(0, 60)"
-        "})"
+        "(() => {"
+        "  const main = document.querySelector('main');"
+        "  if (!main) return JSON.stringify({ url: location.href, title: document.title, text: '', links: [] });"
+        "  const clone = main.cloneNode(true);"
+        "  clone.querySelectorAll('aside, footer, [role=\"contentinfo\"], .visually-hidden, select, script, style').forEach(el => el.remove());"
+        "  const rawLinks = [...clone.querySelectorAll('a[href]')]"
+        "    .map(a => ({ text: (a.innerText || '').trim().slice(0, 120), href: a.href }));"
+        "  return JSON.stringify({"
+        "    url: location.href,"
+        "    title: document.title,"
+        "    text: (clone.innerText || '').trim(),"
+        "    links: rawLinks.slice(0, 80)"
+        "  });"
+        "})()"
     )
     res = run_pw(session, ["--raw", "eval", eval_expr], timeout=45)
     if res.returncode != 0:
         return {"url": "", "title": "", "text": "", "links": [], "error": res.stderr.strip()}
     parsed = extract_eval_json(res.stdout)
     if isinstance(parsed, dict):
+        parsed["text"] = clean_linkedin_text(str(parsed.get("text") or ""))
+        parsed["links"] = [
+            link
+            for link in (parsed.get("links") or [])
+            if isinstance(link, dict) and is_external_proof_url(str(link.get("href") or ""))
+        ]
         return parsed
-    return {"url": "", "title": "", "text": str(parsed or ""), "links": []}
+    return {"url": "", "title": "", "text": clean_linkedin_text(str(parsed or "")), "links": []}
 
 
 def is_login_or_challenge_url(url: str) -> bool:
@@ -134,7 +266,7 @@ def render_summary_markdown(payload: dict[str, Any]) -> str:
         "",
         "## Main Profile (`/in/me/`)",
         "",
-        (payload.get("main", {}).get("text") or "_Empty_").strip(),
+        clean_linkedin_text(str(payload.get("main", {}).get("text") or "")) or "_Empty_",
         "",
     ]
 
@@ -145,9 +277,13 @@ def render_summary_markdown(payload: dict[str, Any]) -> str:
             continue
         lines.append(f"## {name.capitalize()} (`/details/{name}/`)")
         lines.append("")
-        text = (sec.get("text") or "").strip()
+        text = clean_linkedin_text(str(sec.get("text") or ""))
         lines.append(text if text else "_No entries found._")
-        links = sec.get("links") or []
+        links = [
+            item
+            for item in (sec.get("links") or [])
+            if isinstance(item, dict) and is_external_proof_url(str(item.get("href") or ""))
+        ]
         if links:
             lines.append("")
             lines.append("### External Links Found")
