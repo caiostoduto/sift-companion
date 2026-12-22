@@ -15,3 +15,5 @@ __pycache__/
 .DS_Store
 .env
 .env.*
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
