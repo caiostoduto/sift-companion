@@ -23,7 +23,7 @@ Your private source code never leaves your machine—only the career facts, proj
 - `git`
 - `python3` (3.10+)
 - [`uv`](https://docs.astral.sh/uv/) *(optional — enables the interactive checkbox TUI `just github-select-ui` and PDF/DOCX extraction)*
-- [`playwright-cli`](https://playwright.dev/) *(optional — enables LinkedIn Inbound & Outbound browser sync)*
+- [`playwright-cli`](https://playwright.dev/) *(optional — enables LinkedIn sync and job application form filling)*
 - [`just`](https://github.com/casey/just) *(optional)*
 
 ## 1. Connect Sift MCP to your AI client
@@ -106,6 +106,13 @@ Read my current Sift Super Context via MCP, re-run `just github-all`, and inspec
 Use the `linkedin` skill. Pull my approved Sift Super Context via MCP, export my current LinkedIn profile with `just linkedin-export`, draft updated Headline, About, Experience, and Projects in `context/linkedin-draft.md`, and run `just linkedin-check`. Show me the Before vs. After diff and wait for my approval before applying changes in the browser.
 ```
 
+**Fill out a job application form from Sift**
+```text
+Use the `job-apply` skill to help me apply to: <PASTE_JOB_APPLICATION_URL>
+
+Pull my approved Sift Super Context and tailored resumes via MCP, open the form with `just job-apply-open`, and walk through it page by page. For each page, adapt all descriptive answers to maximize my chances for this specific role, ask me for anything you don't know (never guess), and wait for my confirmation before filling and advancing—and always pause before final submission.
+```
+
 **Offline mode (no MCP, Markdown export only)**
 ```text
 Run `just github-all` (and `just import-extract` if I have local resumes), review `workspace/repos/selection.json` with me, analyze the selected sources, and generate `context/super-context.md`. Run `just check-context` at the end to verify no secrets or private repo URLs leaked.
@@ -149,6 +156,9 @@ just import-extract      # extract text from local PDF/DOCX/YAML resumes & trans
 just linkedin-login      # open LinkedIn login in persistent workspace/browser-profile
 just linkedin-export     # export LinkedIn /in/me/ + /details/* into workspace/index/linkedin/
 just linkedin-check      # check context/linkedin-draft.md for character limits & leaks
+just job-apply-open URL  # open a job application URL and inspect its form fields
+just job-apply-inspect   # re-snapshot & inspect the current job application page
+just job-apply-close     # close the job-apply browser session
 just check-context       # check local context/super-context.md for leaks
 just clean-workspace     # delete cloned repos and index cache (keeps context/)
 ```

@@ -47,7 +47,8 @@ All skills live under `.agents/skills/` and follow the standard Agent Skills for
 | `github-repos` | `.agents/skills/github-repos/SKILL.md` | Discovering, downloading (`public/` & `private/`), selecting/excluding repos, setting private disclosure modes, and indexing via `gh`. |
 | `resume-import` | `.agents/skills/resume-import/SKILL.md` | Extracting text from local PDF, DOCX, YAML, or Markdown resumes & academic transcripts and reconciling them into Sift Super Context. |
 | `linkedin` | `.agents/skills/linkedin/SKILL.md` | Bidirectional LinkedIn sync via `playwright-cli`: Inbound export (`/in/me/` + `/details/*` → Sift MCP) and Outbound drafting + section-by-section browser updates. |
-| `playwright-cli` | `.agents/skills/playwright-cli/SKILL.md` | Low-level browser automation reference used by the `linkedin` skill for snapshots, clicks, and form fills. |
+| `job-apply` | `.agents/skills/job-apply/SKILL.md` | Fill external job application forms (from a user-provided URL) using Sift Super Context & tailored resumes via `playwright-cli`, adapting answers for the role, asking for missing facts, and confirming every page/descriptive step before advancing or submitting. |
+| `playwright-cli` | `.agents/skills/playwright-cli/SKILL.md` | Low-level browser automation reference used by the `linkedin` and `job-apply` skills for snapshots, clicks, and form fills. |
 | `super-context` | `.agents/skills/super-context/SKILL.md` | Turning selected sources and user interviews into modular notes, pushing proposals to Sift via OAuth 2.1 MCP, or synthesizing `context/super-context.md`. |
 
 Always read a skill's `SKILL.md` before executing its workflow.
@@ -65,6 +66,7 @@ Always read a skill's `SKILL.md` before executing its workflow.
    - **With Sift MCP**: Propose deduplicated new entries (`propose_context_entry`) and side-by-side enrichments (`propose_context_update`), then pause so the user can review & approve them in Sift's Super Context queue.
    - **Offline / Markdown fallback**: Generate `context/super-context.md` and run `just check-context`.
 6. **Optional Outbound sync (Sift → LinkedIn)**: Once approved in Sift, follow `.agents/skills/linkedin/SKILL.md` (Mode B) to draft `context/linkedin-draft.md`, validate with `just linkedin-check`, review the Before/After diff, and apply approved sections via `playwright-cli`.
+7. **Optional Job Application Filling (Sift → Job Portal)**: Given a job application URL, follow `.agents/skills/job-apply/SKILL.md` to pull approved Sift context & tailored resumes, adapt answers to maximize the candidate's chances, ask for missing info, and confirm every page before filling/advancing or submitting.
 
 ## Workspace Layout
 

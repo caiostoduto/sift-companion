@@ -79,6 +79,18 @@ linkedin-export *args:
 linkedin-check *args:
     python3 .agents/skills/linkedin/scripts/check_linkedin_draft.py {{args}}
 
+# Open a job application URL in a headed browser and inspect its form fields
+job-apply-open url *args:
+    python3 .agents/skills/job-apply/scripts/inspect_form.py open {{url}} {{args}}
+
+# Re-snapshot and inspect the current page of the open job-apply browser session
+job-apply-inspect *args:
+    python3 .agents/skills/job-apply/scripts/inspect_form.py inspect {{args}}
+
+# Close the job-apply browser session
+job-apply-close:
+    python3 .agents/skills/job-apply/scripts/inspect_form.py close
+
 # Validate context/super-context.md structure and scan for secrets or leaked private repo URLs
 check-context *args:
     python3 .agents/skills/super-context/scripts/check_context.py {{args}}
